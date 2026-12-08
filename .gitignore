@@ -1,0 +1,6 @@
+ayar.json
+takvim.json
+*.yaziliyor
+node_modules/
+.venv/
+duman.json

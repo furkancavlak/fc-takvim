@@ -1,0 +1,18 @@
+{
+  "name": "fc-takvim",
+  "productName": "FC Takvim",
+  "version": "1.0.0",
+  "description": "Video yayın takvimi: masaüstü camı + ajanların ortak okuyup yazdığı tek dosya",
+  "main": "main.js",
+  "scripts": {
+    "start": "node scripts/baslat.js",
+    "on": "node scripts/baslat.js --on",
+    "test": "node --test",
+    "duman": "node scripts/duman.js"
+  },
+  "devDependencies": {
+    "electron": "43.2.0"
+  },
+  "license": "MIT",
+  "private": true
+}

@@ -1,0 +1,48 @@
+{
+  "surum": 1,
+  "kayitlar": [
+    {
+      "no": "O1",
+      "baslik": "Bir Fikri Bir Haftada Sınamak",
+      "gunOfset": 0,
+      "saat": "18:00",
+      "tur": "uzun",
+      "asama": "kurgu",
+      "ozet": "İlk kurgu hazır, son seçim bekleniyor.",
+      "eksikler": [
+        { "metin": "Açılışı seç", "sahip": "ben", "sonOfset": 1 },
+        { "metin": "Altyazıyı düzelt", "sahip": "ajan" }
+      ]
+    },
+    {
+      "no": "O2",
+      "baslik": "Küçük Stüdyo Işık Deneyi",
+      "gunOfset": 2,
+      "saat": "17:30",
+      "tur": "short",
+      "asama": "cekim",
+      "ozet": "Çekim düzeni hazırlanıyor.",
+      "eksikler": []
+    },
+    {
+      "no": "O3",
+      "baslik": "Yaratıcı Tıkanıklığı Aşmak",
+      "gunOfset": 4,
+      "saat": "19:00",
+      "tur": "uzun",
+      "asama": "metin",
+      "ozet": "Taslak sadeleştiriliyor.",
+      "eksikler": []
+    },
+    {
+      "no": "O4",
+      "baslik": "Bir Günlük Kamera Rutini",
+      "gunOfset": 6,
+      "saat": "12:00",
+      "tur": "x",
+      "asama": "fikir",
+      "ozet": "Ana fikir araştırılıyor.",
+      "eksikler": []
+    }
+  ]
+}

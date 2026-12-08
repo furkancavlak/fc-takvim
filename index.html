@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Takvim</title>
+<style>
+@font-face { font-family: Inter; src: url("fonts/InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --blue: #0A84FF; --orange: #FF9F0A;
+  --ink: rgb(255 255 255 / .88); --secondary: rgb(255 255 255 / .58); --quiet: rgb(255 255 255 / .32);
+  --rule: rgb(255 255 255 / .10); --track: rgb(255 255 255 / .12);
+  --glass: linear-gradient(180deg, rgba(44,44,48,.58), rgba(30,30,34,.70));
+  --kenar: 26px;
+}
+body { margin: 0; padding: var(--kenar); height: 100vh; overflow: hidden; background: transparent; color: var(--ink);
+  font: 400 13px/19px Inter,"Segoe UI",sans-serif; font-variant-numeric: tabular-nums; }
+main { width: 392px; position: relative; overflow: hidden; opacity: 0; border-radius: 16px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.30), 0 0 3px rgba(0,0,0,.5); }
+.cam.gorunur { opacity: 1; }
+#duvar { position: absolute; inset: -50px; background-color: #25272b; background-repeat: no-repeat; filter: blur(30px) saturate(1.8); }
+html.mac #duvar { background: rgba(28,28,30,.94); filter: none; }
+html.mac .ton { background: transparent; }
+.ton { position: absolute; inset: 0; background: var(--glass); }
+.ic { position: relative; padding: 0 16px 14px; max-height: calc(100vh - 2 * var(--kenar)); display: flex; flex-direction: column; }
+.ic > :not(#body) { flex: none; }
+#body { overflow-y: auto; min-height: 0; overflow-wrap: anywhere; }
+#body::-webkit-scrollbar { width: 6px; background: transparent; }
+#body::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+#body::-webkit-scrollbar-track { background: transparent; }
+#body::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.cam:hover #body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); }
+@supports (corner-shape: squircle) { main { corner-shape: squircle; border-radius: 22px; } }
+.grab { height: 14px; display: grid; place-items: center; }
+.grab::after { content: ""; width: 36px; height: 4px; background: var(--quiet); border-radius: 4px; }
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.month { align-items: center; margin: 5px 0 6px; }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+.day { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; gap: 4px; padding: 5px 4px 6px; border-radius: 10px; }
+.day small { font-size: 11px; line-height: 14px; color: var(--secondary); }
+.day b { font-size: 17px; line-height: 21px; font-weight: 600; }
+.day strong { color: var(--secondary); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; height: 14px; line-height: 14px; }
+.day.selected strong { color: var(--ink); }
+.today:not(.selected) b { color: #ff453a; }
+hr { border: 0; height: 1px; background: var(--rule); margin: 12px 0; }
+
+h1 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; text-wrap: balance; }
+article h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.secondary, .tag { color: var(--secondary); }
+.tag { margin-left: auto; font-size: 12px; }
+
+
+body { user-select: none; }
+button,input,textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:hover:not(.selected) { background-color: rgb(255 255 255 / .06); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 1px solid var(--blue); outline-offset: -1px; }
+input,textarea { min-width: 0; border: none; background: none; }
+.plus { display: grid; place-items: center; width: 20px; }
+.grab { -webkit-app-region: drag; }
+.day strong { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tag { flex: none; max-width: 46%; text-align: right; }
+#bugun .tag { max-width: 40%; }
+.tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#alert { position: relative; color: var(--ink); margin: 0 16px 12px; }
+.ring { position:relative; display:grid; place-items:center; width:30px; height:30px; }
+.ring svg { position:absolute; inset:0; width:100%; height:100%; stroke-width:2.5; transform:rotate(-90deg); }
+.track { stroke:var(--track); } .arc { stroke:var(--blue); }
+.selected .ring { background:var(--blue); border-radius:50%; color:white; }
+.selected .track { stroke:rgb(255 255 255/.50); } .selected .arc { stroke:white; }
+.chips { display:flex; align-items:center; gap:5px; }
+.title { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.stages { display:grid; grid-template-columns:repeat(7,1fr); margin:12px 0 4px; }
+.stage { display:grid; justify-items:center; align-content:start; color:var(--quiet); }
+.stage i { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; }
+.stage svg { width:18px; height:18px; }
+.stage.past { color:var(--blue); }
+.stage.active i { background:var(--blue); color:white; }
+.stage small { color:var(--secondary); font-size:11px; line-height:16px; }
+
+svg { stroke-width:1.5; }
+.tag.chips { display:flex; align-items:center; gap:7px; font-size:11px; }
+.chips .pill { min-width:0; overflow:hidden; text-overflow:ellipsis; padding:0 6px; border-radius:6px; background:rgb(255 255 255/.075); line-height:17px; font-weight:600; }
+
+.day.active-job .arc { stroke:var(--orange); }
+.is { display:flex; align-items:baseline; gap:8px; width:100%; min-height:28px; padding:4px 0; text-align:left; }
+.job-text { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:400; }
+#video .is { height:28px; min-height:0; padding:0; align-items:center; }
+#video .is::before { content:""; flex:0 0 6px; height:6px; border-radius:50%; background:var(--secondary); }
+#video .active-job::before { background:var(--orange); }
+#video .undated::before { background:var(--quiet); }
+.active-job .deadline { color:var(--orange); }
+.undated { color:var(--secondary); }
+.empty { display:flex; align-items:center; justify-content:center; gap:7px; padding:8px 0; color:var(--secondary); }
+.overflow-count { margin:4px 0 0; color:var(--quiet); font-size:12px; }
+.status { color:var(--secondary); margin:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font:400 12px/16px Inter,"Segoe UI",sans-serif; }
+.release-time { flex:none; display:grid; text-align:right; white-space:nowrap; color:var(--secondary); font-size:12px; line-height:15px; }
+.release-time .due-today { color:var(--orange); }
+#video .stages { grid-template-columns:repeat(7,auto); }
+#video .stages + .status { margin-top:10px; }
+#video .status + .is { margin-top:8px; }
+#video .stage.active { display:flex; align-items:center; justify-content:center; gap:4px; }
+#video .overflow-count { margin:6px 0 0; line-height:14px; }
+.capture-line { display:flex; align-items:flex-start; gap:8px; }
+#yakala-metin { flex:1; field-sizing:content; resize:none; min-height:30px; max-height:200px; padding:4px 0; user-select:text; }
+#yakala-metin:focus-visible { outline:none; }
+#yakala-mikrofon { --level:0; display:grid; place-items:center; flex:none; width:28px; height:28px; color:var(--secondary); border-radius:50%; }
+#yakala-mikrofon[aria-pressed=true] { color:white; background:var(--blue); box-shadow:0 0 0 calc(1px + var(--level)*5px) rgb(10 132 255/.28); }
+#yakala-mikrofon:disabled { opacity:.35; }
+.fikir { display:flex; align-items:center; gap:8px; min-height:26px; color:var(--secondary); }
+.fikir span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fikir time { margin-left:auto; font-size:11px; color:var(--quiet); white-space:nowrap; }
+.fikir .shimmer { height:5px; width:36%; border-radius:3px; background:linear-gradient(95deg,var(--track) 20%,var(--quiet),var(--track) 80%); background-size:200% 100%; animation:shimmer 1.5s linear infinite; }
+@keyframes shimmer { to {background-position:-200% 0} }
+@media(prefers-reduced-motion:reduce){.fikir .shimmer{animation:none}}
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+  <symbol id="icon-fikir" viewBox="0 0 16 16"><path d="M5.5 11c0-2-2-2.5-2-5a4.5 4.5 0 0 1 9 0c0 2.5-2 3-2 5zM6.3 13.5h3.4"/></symbol>
+  <symbol id="icon-yapim" viewBox="0 0 16 16"><path d="M9 2.5a4 4 0 0 0-5 5L1.7 10l-0.2 2 2 1 4.2-4.2a4 4 0 0 0 5-5l-2.4 2.4-2-2z"/></symbol>
+  <symbol id="icon-metin" viewBox="0 0 16 16"><path d="m2 14 1-4 7.5-7.5q1-1 2 0l1 1q1 1 0 2L6 13zM9 4l3 3"/></symbol>
+  <symbol id="icon-cekim" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="2.4"/><path d="M2 5h3l1-2h4l1 2h3v8H2z"/></symbol>
+  <symbol id="icon-kurgu" viewBox="0 0 16 16"><circle cx="3.7" cy="4" r="2.2"/><circle cx="3.7" cy="12" r="2.2"/><path d="M5 5l9 8M5 11l9-9"/></symbol>
+  <symbol id="icon-paket" viewBox="0 0 16 16"><path d="m2 5 6-3 6 3v7l-6 3-6-3zM2 5l6 3 6-3M8 8v7"/></symbol>
+  <symbol id="icon-yayinda" viewBox="0 0 16 16"><path d="m4 2 9 6-9 6z"/></symbol>
+<symbol id="icon-mic" viewBox="0 0 16 16"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3.5 7a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5"/></symbol>
+</defs></svg>
+<main class="cam" id="cam">
+  <div id="duvar"></div><div class="ton"></div>
+  <div class="ic">
+    <div class="grab"></div>
+    <div class="row month secondary"><button data-eylem="bugun"></button><button class="plus" id="yakala-ac" aria-label="Fikir ekle"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button></div>
+    <div class="days" aria-label="Günler"></div><hr>
+    <div id="body"></div>
+    <div id="alert" role="alert" hidden></div>
+  </div>
+</main>
+<script>
+"use strict";
+(() => {
+const api = window.api;
+const $ = selector => document.querySelector(selector);
+/* The transparent rim lets clicks through; the card takes them. */
+let kartta = null;
+let pointer;
+function hitTest() {
+  if (!pointer) return;
+  const inside = !!document.elementFromPoint(pointer.x, pointer.y)?.closest(".cam");
+  if (inside !== kartta) { kartta = inside; api.fare(inside); }
+}
+new ResizeObserver(hitTest).observe($("#cam"));
+document.addEventListener("mousemove", (ev) => {
+  pointer = { x: ev.clientX, y: ev.clientY };
+  hitTest();
+});
+
+/* ---------- glass, window state, icon ---------- */
+api.onCam((c) => {
+  const d = $("#duvar");
+  if (c.mac) { document.documentElement.classList.add("mac"); d.style.backgroundImage="none"; return; }
+  const kenar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kenar"));
+  d.style.backgroundImage = `url(${c.url})`;
+  d.style.backgroundSize = `${c.g}px ${c.y}px`;
+  d.style.backgroundPosition = `${c.x - kenar + 50}px ${c.yy - kenar + 50}px`;
+});
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const card = $("#cam");
+const content = $(".ic");
+
+// Sample until the remaining oscillation is below one thousandth.
+function spring(response, damping) {
+  const w = 2 * Math.PI / response;
+  const wd = w * Math.sqrt(1 - damping * damping);
+  const envelope = t => wd ? Math.exp(-damping * w * t) * w / wd : Math.exp(-w * t) * (1 + w * t);
+  let duration = 0;
+  while (envelope(duration) >= .001) duration += 1 / 240;
+  const samples = Array.from({ length: 65 }, (_, i) => {
+    const t = duration * i / 64;
+    const tail = wd ? Math.cos(wd * t) + damping * w / wd * Math.sin(wd * t) : 1 + w * t;
+    return i === 64 ? 1 : (1 - Math.exp(-damping * w * t) * tail).toFixed(6);
+  });
+  return { duration: duration * 1000, easing: `linear(${samples.join(",")})` };
+}
+const grow = spring(.42, .8);
+const shrink = spring(.45, 1);
+let windowMotion = [];
+let safety;
+let windowState = "waiting";
+let windowMotionToken = 0;
+function stopWindowMotion() {
+  windowMotionToken++;
+  windowMotion.forEach(a => a.cancel());
+  windowMotion = [];
+}
+function afterPaintIsReady(token, callback) {
+  let readyFrames = 0;
+  const next = () => {
+    if (token !== windowMotionToken || windowState !== "open") return;
+    readyFrames++;
+    if (readyFrames < 2) return requestAnimationFrame(next);
+    callback();
+  };
+  requestAnimationFrame(next);
+}
+function visibilitySafety() {
+  clearTimeout(safety);
+  if (document.hidden) {
+    stopWindowMotion();
+    card.classList.remove("gorunur");
+    windowState = "waiting";
+  } else if (windowState === "waiting") {
+    safety = setTimeout(() => card.classList.add("gorunur"), 200);
+  }
+}
+function windowEvent({ durum, koken }) {
+  clearTimeout(safety);
+  const opening = durum === "ac";
+  const opacity = getComputedStyle(card).opacity;
+  const transform = getComputedStyle(card).transform;
+  stopWindowMotion();
+  const token = windowMotionToken;
+  windowState = opening ? "open" : "closing";
+  card.style.transformOrigin = koken ? `${koken.x - card.offsetLeft}px ${koken.y - card.offsetTop}px` : "center bottom";
+  if (opening) {
+    card.classList.remove("gorunur");
+    kartta = null;
+    pointer = null;
+    afterPaintIsReady(token, () => {
+      card.classList.add("gorunur");
+      if (!reduced.matches) {
+        windowMotion.push(card.animate([{ transform: "scale(.86)" }, { transform: "none" }], grow));
+        windowMotion.push(content.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+          { duration: 160, delay: 40, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
+      }
+      windowMotion.push(card.animate([{ opacity: 0 }, { opacity: 1 }], reduced.matches ? 120 : 140));
+    });
+  } else {
+    card.classList.add("gorunur");
+    const end = reduced.matches ? { opacity: 0 } : { opacity: 0, transform: "scale(.9)" };
+    const close = card.animate([{ opacity, transform }, end], {
+      duration: reduced.matches ? 120 : 180, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards"
+    });
+    windowMotion.push(close);
+    close.onfinish = () => {
+      if (!windowMotion.includes(close)) return;
+      card.classList.remove("gorunur");
+      stopWindowMotion();
+      api.pencere("kapandi");
+    };
+  }
+}
+if (typeof api.onGorunum === "function") {
+  api.onGorunum(windowEvent);
+  window.addEventListener("load", visibilitySafety);
+  document.addEventListener("visibilitychange", visibilitySafety);
+} else {
+  card.classList.add("gorunur");
+}
+
+/* Calendar */
+const stages = ["fikir","yapim","metin","cekim","kurgu","paket","yayinda"];
+const names = ["Fikir","Yapım","Metin","Çekim","Kurgu","Paket","Yayında"];
+
+const days = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[c]);
+const pad = n => String(n).padStart(2,"0");
+const iso = d => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join("-");
+const date = s => new Date(s.slice(0,10)+"T12:00:00");
+const today = () => iso(new Date());
+function offset(s,n) { const d=date(s); d.setDate(d.getDate()+n); return iso(d); }
+function pretty(s,options) { return date(s).toLocaleDateString("tr-TR",options); }
+function dueLabel(son) {
+  if (!son) return "";
+  const diff=Math.round((date(son)-date(today()))/86400000);
+  if (diff<0) return Math.abs(diff)+" gün geçti";
+  const label=diff===0 ? "bugün" : diff===1 ? "yarın" : days[date(son).getDay()];
+  return [label, son.slice(11,16)].filter(Boolean).join(" ");
+}
+let records=[], ideas=[], selected=today(), first=selected, lastToday=selected;
+let mode="today", focusId=null, version=0, heightMotion, bodyMotion=[];
+let capture=null;
+const area=$("#body");
+const forDay=g=>records.filter(k=>k.gun===g).sort((a,b)=>a.saat.localeCompare(b.saat));
+const stage=k=>Math.max(0,stages.indexOf(k.asama));
+const owned=item=>item.sahip==="ben" && !item.bitti;
+const active=item=>owned(item) && !!item.son && item.son.slice(0,10)<=offset(today(),1);
+function jobs(list) {
+  return list.flatMap(k=>k.eksikler.filter(owned).map(item=>({k,item})))
+    .sort((a,b)=>(a.item.son || "9999").localeCompare(b.item.son || "9999"));
+}
+function error(message) {
+  const box=$("#alert");
+  box.textContent=message; box.hidden=false;
+  clearTimeout(error.timer); error.timer=setTimeout(()=>box.hidden=true,5000);
+}
+async function refresh() {
+  const token=++version;
+  try {
+    const result=await api.oku();
+    if (token!==version) return;
+    if (result.hata) error(result.hata);
+    if (result.veri) records=result.veri.kayitlar.filter(k=>!k.silindi);
+    ideas=result.fikirler ?? result.veri?.fikirler ?? [];
+    if (capture) { strip(); drawIdeas(); } else draw();
+  } catch (err) { error(err.message); }
+}
+const icon=name=>`<svg aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
+function ring(value, progress) {
+  const circle='cx="15" cy="15" r="13.75"';
+  return `<span class="ring"><svg viewBox="0 0 30 30" aria-hidden="true"><circle class="track" ${circle}/>
+    ${progress>0?`<circle class="arc" ${circle} pathLength="7" stroke-dasharray="${Math.min(progress,7)} 7"/>`:""}</svg><b>${escape(value)}</b></span>`;
+}
+function strip() {
+  $('[data-eylem="bugun"]').textContent=pretty(today(),{weekday:"long",day:"numeric",month:"long"});
+  $(".days").innerHTML=Array.from({length:7},(_,i)=>{
+    const g=offset(first,i), list=forDay(g), k=list[0];
+    const code=k ? k.no || Array.from(k.baslik.trim().split(/\s+/,1)[0]).slice(0,6).join("") : "";
+    const label=code+(list.length>1?"\u2009+"+(list.length-1):"");
+    const leastAdvanced=list.reduce((least,next)=>stage(next)<stage(least)?next:least,k);
+    const waiting=list.some(k=>k.eksikler.some(active));
+    return `<button class="day gun-sekme ${g===selected?"selected secili":""} ${g===today()?"today":""} ${waiting?"active-job":""}"
+      data-g="${g}" aria-pressed="${g===selected}" aria-label="${escape([pretty(g,{day:"numeric",month:"long"}),...list.map(k=>k.baslik)].join(" · "))}">
+      <small>${days[date(g).getDay()]}</small>${ring(date(g).getDate(),k?stage(leastAdvanced)+1:0)}
+      <strong title="${escape(label)}">${escape(label)}</strong></button>`;
+  }).join("");
+}
+function jobRow({k,item},link=false) {
+  const code=k.no || k.baslik.trim().split(/\s+/).slice(0,2).join(" ");
+  const tag=link?"button":"div";
+  return `<${tag} class="is ${active(item)?"active-job":!item.son?"undated":""}" ${link?`data-open="${escape(k.id)}"`:""}>
+    <span class="job-text" title="${escape(item.metin)}">${escape(item.metin)}</span><span class="tag chips">
+    ${link?`<span class="pill">${escape(code)}</span>`:""}<span class="deadline">${escape(dueLabel(item.son))}</span></span></${tag}>`;
+}
+function overview() {
+  const list=jobs(records).filter(({item})=>active(item));
+  return `<section id="bugun">${list.length ? list.slice(0,4).map(r=>jobRow(r,true)).join("") :
+    '<div class="empty"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7"/></svg>İş yok</div>'}
+    ${list.length>4?`<p class="overflow-count">+${list.length-4}</p>`:""}</section>`;
+}
+function video(k) {
+  const step=stage(k);
+  const list=jobs([k]);
+  const left=k.gun ? Math.round((date(k.gun)-date(today()))/86400000) : null;
+  const when=left===null?"":left<0?`${-left} gün önce`:left===0?"bugün":left===1?"yarın":`${left} gün`;
+  return `<article data-id="${escape(k.id)}"><div class="title"><h1>${escape(k.baslik)}</h1><span class="release-time"><span class="${left===0?"due-today":""}">${when}</span>${escape(k.saat)}</span></div>
+    <div class="stages">${stages.map((s,i)=>`<span class="stage asama ${i===step?"active":i<step?"past":""}" data-asama="${s}" title="${names[i]}">
+    <i>${icon(s)}</i>${i===step?`<small>${names[i]}</small>`:""}</span>`).join("")}</div>
+    ${k.ozet?`<p class="status" title="${escape(k.ozet)}">${escape(k.ozet)}</p>`:""}${list.slice(0,4).map(r=>jobRow(r)).join("")}
+    ${list.length>4?`<p class="overflow-count">+${list.length-4}</p>`:""}</article>`;
+}
+function captureHtml() {
+  return `<section id="yakala"><div class="capture-line"><textarea id="yakala-metin" rows="1" aria-label="Fikir ya da link" placeholder="Fikir ya da link"></textarea>
+    <button id="yakala-mikrofon" aria-label="Ses kaydet" aria-pressed="false">${icon("mic")}</button></div><div id="ideas"></div></section>`;
+}
+function drawIdeas() {
+  const box=$("#ideas");
+  if (!box) return;
+  box.innerHTML=ideas.slice().sort((a,b)=>Date.parse(b.zaman)-Date.parse(a.zaman)).slice(0,3).map(f=>{
+    const time=new Date(f.zaman);
+    const label=f.durum==="cevriliyor"?'<span class="shimmer" aria-label="Çevriliyor"></span>':
+      f.durum==="hata"?`<span class="secondary" aria-label="Ses çevrilemedi">${icon("mic")} ⚠</span>`:`<span title="${escape(f.metin)}">${escape(f.metin)}</span>`;
+    return `<div class="fikir">${label}<time>${Number.isNaN(time.valueOf())?"":time.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</time></div>`;
+  }).join("");
+}
+function draw(transition=false) {
+  const oldHeight=card.offsetHeight;
+  const scroll=area.scrollTop;
+  const ghost=transition && !reduced.matches && area.firstChild ? area.cloneNode(true):null;
+  const viewTop=area.offsetTop;
+  strip();
+  const videos=selected?forDay(selected):records.filter(k=>k.id===focusId);
+  area.innerHTML=capture?captureHtml():mode==="today"?overview():
+    `<section id="video" data-id="${escape(videos[0]?.id)}">${videos.map(video).join("<hr>") || '<span class="secondary">Video yok</span>'}</section>`;
+  if (capture) drawIdeas();
+  area.scrollTop=transition?0:scroll;
+  const height=content.offsetHeight;
+  if (area.dataset.ready && card.classList.contains("gorunur") && (height!==oldHeight || heightMotion?.playState==="running")) {
+    heightMotion?.cancel();
+    if (!reduced.matches && Math.abs(height-oldHeight)>1) {
+      heightMotion=card.animate([{height:oldHeight+"px"},{height:height+"px"}],height>oldHeight?grow:shrink);
+    }
+  }
+  area.dataset.ready="1";
+  if (!transition) return;
+  bodyMotion.forEach(a=>a.cancel()); bodyMotion=[];
+  if (ghost) {
+    ghost.removeAttribute("id"); ghost.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+    ghost.inert=true; ghost.setAttribute("aria-hidden","true");
+    Object.assign(ghost.style,{position:"absolute",left:"16px",right:"16px",top:viewTop+"px",pointerEvents:"none",overflow:"hidden",maxHeight:area.clientHeight+"px"});
+    content.append(ghost); ghost.scrollTop=scroll;
+    const fade=ghost.animate([{opacity:1},{opacity:0}],{duration:200,fill:"forwards"});
+    fade.onfinish=fade.oncancel=()=>ghost.remove(); bodyMotion.push(fade);
+  }
+  bodyMotion.push(area.animate([reduced.matches?{opacity:0}:{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],reduced.matches?120:200));
+}
+function choose(day,id=null,view="day") {
+  leaveCapture();
+  selected=day; focusId=id; mode=view;
+  if (day && (day<first || day>offset(first,6))) first=day;
+  draw(true);
+}
+function goToday() { first=today(); choose(first,null,"today"); }
+function week(direction) { first=offset(first,direction*7); choose(selected?offset(selected,direction*7):first); }
+let wheelTime=-Infinity;
+$(".days").addEventListener("wheel",event=>{
+  event.preventDefault();
+  const delta=Math.abs(event.deltaX)>Math.abs(event.deltaY)?event.deltaX:event.deltaY;
+  if (delta && performance.now()-wheelTime>220) week(Math.sign(delta));
+  wheelTime=performance.now();
+},{passive:false});
+card.addEventListener("contextmenu",event=>{event.preventDefault(); api.menu?.();});
+/* Capture */
+function openCapture(shortcut=false, voice=false) {
+  if (!capture) {
+    capture={shortcut, mic:null, saving:false, audio:null};
+    draw(true);
+  } else if (shortcut) capture.shortcut=true;
+  const field=$("#yakala-metin");
+  field.focus();
+  const mic=$("#yakala-mikrofon");
+  mic.disabled=capture.noMic || !navigator.mediaDevices?.getUserMedia ||
+    typeof MediaRecorder!=="function" || typeof api.fikirSes!=="function";
+  if (voice && !mic.disabled && !capture.mic && !capture.saving) startMic(capture);
+}
+function releaseMic(mic) {
+  clearTimeout(mic.limit);
+  cancelAnimationFrame(mic.frame);
+  mic.stream?.getTracks().forEach(track=>track.stop());
+  if (mic.context && mic.context.state!=="closed") mic.context.close().catch(()=>{});
+}
+function stopMic(session,save=false) {
+  const mic=session?.mic;
+  if (!mic) return;
+  session.mic=null;
+  mic.save=save && mic.recorder?.state==="recording";
+  if (mic.save) session.saving=true;
+  if (mic.recorder?.state==="recording") mic.recorder.stop();
+  releaseMic(mic);
+  const button=$("#yakala-mikrofon");
+  if (button) { button.setAttribute("aria-pressed","false"); button.style.removeProperty("--level"); }
+}
+function leaveCapture() {
+  if (!capture) return;
+  stopMic(capture); clearTimeout(capture.confirm); capture=null;
+}
+async function startMic(session) {
+  if (session.mic || session.saving) return;
+  const mic={chunks:[]};
+  session.mic=mic;
+  try {
+    mic.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    if (session.mic!==mic) { releaseMic(mic); return; }
+    const recorder=new MediaRecorder(mic.stream);
+    mic.recorder=recorder;
+    mic.context=new AudioContext();
+    const source=mic.context.createMediaStreamSource(mic.stream);
+    const analyser=mic.context.createAnalyser();
+    analyser.fftSize=256; source.connect(analyser);
+    const samples=new Uint8Array(analyser.fftSize);
+    const button=$("#yakala-mikrofon");
+    function meter() {
+      if (session.mic!==mic) return;
+      analyser.getByteTimeDomainData(samples);
+      const power=samples.reduce((sum,v)=>sum+((v-128)/128)**2,0)/samples.length;
+      button.style.setProperty("--level",String(Math.min(1,Math.sqrt(power)*5)));
+      mic.frame=requestAnimationFrame(meter);
+    }
+    recorder.ondataavailable=e=>{ if (e.data.size) mic.chunks.push(e.data); };
+    recorder.onstop=()=>{
+      if (session.mic===mic) stopMic(session);
+      if (!mic.save || capture!==session) return;
+      session.audio=new Blob(mic.chunks,{type:recorder.mimeType});
+      session.saving=false;
+      saveIdea(session);
+    };
+    recorder.onerror=()=>{ if (session.mic===mic) stopMic(session); };
+    recorder.start();
+    mic.context.resume().catch(()=>{});
+    button.setAttribute("aria-pressed","true"); meter();
+    mic.limit=setTimeout(()=>{ if (session.mic===mic) stopMic(session,true); },180000);
+  } catch {
+    if (session.mic!==mic) return;
+    stopMic(session); session.noMic=true;
+    $("#yakala-mikrofon").disabled=true;
+    $("#yakala-metin").focus();
+  }
+}
+async function saveIdea(session) {
+  if (!session || session.saving) return;
+  if (session.mic) { stopMic(session,true); return; }
+  const field=$("#yakala-metin"), text=field.value.trim(), audio=session.audio;
+  if (!audio && !text) return;
+  session.saving=true; field.readOnly=true;
+  try {
+    if (audio && typeof api.fikirSes==="function") await api.fikirSes(await audio.arrayBuffer(),audio.type);
+    else if (!audio && typeof api.fikir==="function") await api.fikir(text);
+    else throw new Error("Fikir kaydedilemedi.");
+    if (capture!==session) return;
+    field.value=""; session.audio=null;
+    const line=$(".capture-line");
+    line.innerHTML='<svg aria-label="Kaydedildi" viewBox="0 0 16 16"><path d="m3 8 3 3 7-7"/></svg>';
+    line.animate([{opacity:0,transform:reduced.matches?"none":"translateY(3px)"},{opacity:1,transform:"none"}],180);
+    session.confirm=setTimeout(()=>{
+      if (capture!==session) return;
+      goToday();
+      if (session.shortcut || audio) api.pencere("gizle");
+    },500);
+    refresh();
+  } catch (err) {
+    if (capture===session) { session.saving=false; field.readOnly=false; field.focus(); error(err.message || "Kaydedilemedi"); }
+  }
+}
+card.addEventListener("click",e=>{
+  const button=e.target.closest("button");
+  if (!button || button.closest("[inert]")) return;
+  if (button.id==="yakala-ac") { if (!capture?.saving) openCapture(); return; }
+  if (button.id==="yakala-mikrofon") {
+    if (capture.saving) return;
+    if (capture.mic) stopMic(capture,true);
+    else startMic(capture);
+    $("#yakala-metin").focus(); return;
+  }
+  if (button.dataset.eylem==="bugun") return goToday();
+  if (button.dataset.g) return choose(button.dataset.g);
+  const k=records.find(k=>k.id===button.dataset.open);
+  if (k) choose(k.gun,k.id);
+});
+area.addEventListener("input",e=>{
+  if (capture && e.target.id==="yakala-metin") { stopMic(capture); capture.audio=null; }
+});
+document.addEventListener("keydown",e=>{
+  if (e.isComposing) return;
+  if (e.key==="Escape") {
+    e.preventDefault();
+    if (capture) { leaveCapture(); draw(true); } else goToday();
+  } else if (capture && e.key==="Enter" && e.target.id==="yakala-metin") {
+    e.preventDefault();
+    if (e.shiftKey && !capture.saving) {
+      const field=e.target;
+      stopMic(capture); capture.audio=null;
+      field.setRangeText("\n",field.selectionStart,field.selectionEnd,"end");
+    } else if (!e.shiftKey) saveIdea(capture);
+  } else if (!capture && ["ArrowLeft","ArrowRight"].includes(e.key)) {
+    e.preventDefault(); week(e.key==="ArrowLeft"?-1:1);
+  }
+});
+document.addEventListener("visibilitychange",()=>{
+  if (document.hidden && capture) { leaveCapture(); draw(); }
+});
+window.addEventListener("pagehide",leaveCapture);
+if (typeof api.onYakala==="function") api.onYakala(event=>{
+  if (!capture?.saving) openCapture(true,event?.ses===true);
+});
+api.onDegisim(refresh);
+setInterval(()=>{
+  if (lastToday!==today()) {
+    lastToday=today();
+    if (!capture && mode==="today") { goToday(); return; }
+  }
+  if (!capture && !document.hidden) draw();
+},60000);
+refresh().then(()=>{
+  const id=new URLSearchParams(location.search).get("ac");
+  const k=records.find(k=>k.id===id || k.no===id);
+  if (k && !capture) choose(k.gun,k.id);
+});
+})();
+</script>
+</body>
+</html>
